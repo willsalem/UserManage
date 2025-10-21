@@ -1,0 +1,19 @@
+---
+- name: "Create users on managed_hosts"
+  hosts: "managed_hosts"
+  become: true
+  tasks:
+    - name: "Create user ablapokou"
+      user:
+        name: "ablapokou"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Add SSH key for ablapokou"
+      authorized_key:
+        user: "ablapokou"
+        state: present
+        key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCVopDb873uF6+idEKjWRr5OwvF8zETHJXXTesW9hBnAgmpqqnhi9Y2ZZLRcrZqdZMshniYI03xJMDLfbkWiLtbm8x4oEJaIWEgNuyNgBCknEfKPptrqX283z9PTUaGzKcCc0zs69jPLYR/3M/tWZD6gGETay4yV/lCwSzA0IPv6CmluHCLB9LfH0j+0BCW64dQ5/7TMsn6pTOT7jxETW04nfIyspwIh2v1gnw1CwoCymgkMqGPvCg4ADWNEh03VYwgu8M4loY6Tfc7sZQ5zvjVhcgU/LkJOjOh5xn8kJAht1eMYILP6AWt4KZ1rxvBZjVW/uJeQY1HpH1URj/cGChII0dhipGMAuNUQhhVl2Wtb+Kzb5QeCyFT58UQco5LUFeVynlDTlhgZ13HzfKmkTRFSvha0YfDawZzA5m7PMWOzaIxaSpvWKo3njt363DQ8o6hcHV1ZdcSD8ntTfJsBoh0rLXBeEtfcX+quv6uIhqqsVsbGgnDif5gwm7I5J52nH25/nWQQFfWvYpvrDWkirLa3Kow/o84h+OrQVhnD1nPX+oagg5WWYDHEEWB4TdIbYX/l+Hvn0UcgILLAE8EWeAqbb+5yDDH6wyIu2JSBxICD2OT4O8oA+RYQSHnCvVkqn6K+e8U1abNknMZnmwQbEw2rQm9YAVTLpVpjvUSM1U6Yw== samira"
+        manage_dir: true
+

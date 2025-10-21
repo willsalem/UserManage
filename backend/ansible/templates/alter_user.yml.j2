@@ -1,0 +1,78 @@
+---
+- name: Modifier l'utilisateur - {{ username }}
+  hosts: {{ target_group | default('target_hosts') }}
+  become: yes
+  vars:
+    user_modifications:
+      username: "{{ username }}"
+      new_password: "{{ new_password | default('') }}"
+      new_groups: {{ new_groups | default([]) | to_json }}
+      new_shell: "{{ new_shell | default('') }}"
+      new_home: "{{ new_home | default('') }}"
+      sudo_access: {{ sudo_access | default(false) | lower }}
+      lock_account: {{ lock_account | default(false) | lower }}
+
+  tasks:
+    - name: Vérifier que l'utilisateur existe
+      user:
+        name: "{{ user_modifications.username }}"
+        state: present
+      check_mode: yes
+      register: user_exists
+      failed_when: false
+
+    - name: Arrêter si l'utilisateur n'existe pas
+      fail:
+        msg: "L'utilisateur {{ user_modifications.username }} n'existe pas"
+      when: user_exists is failed
+
+    - name: Créer les nouveaux groupes si nécessaire
+      group:
+        name: "{{ item }}"
+        state: present
+      loop: {{ new_groups | default([]) | to_json }}
+      when: new_groups is defined and new_groups | length > 0
+
+    - name: Modifier le mot de passe
+      user:
+        name: "{{ user_modifications.username }}"
+        {% raw %}password: "{{ new_password | password_hash('sha512') }}"{% endraw %}
+      when: user_modifications.new_password != ""
+
+    - name: Modifier les groupes
+      user:
+        name: "{{ user_modifications.username }}"
+        groups: "{{ user_modifications.new_groups | join(',') }}"
+        append: no
+      when: user_modifications.new_groups | length > 0
+
+    - name: Modifier le shell
+      user:
+        name: "{{ user_modifications.username }}"
+        shell: "{{ user_modifications.new_shell }}"
+      when: user_modifications.new_shell != ""
+
+    - name: Modifier le répertoire home
+      user:
+        name: "{{ user_modifications.username }}"
+        home: "{{ user_modifications.new_home }}"
+        move_home: yes
+      when: user_modifications.new_home != ""
+
+    - name: Gérer l'accès sudo
+      lineinfile:
+        dest: /etc/sudoers.d/user_{{ user_modifications.username }}
+        line: "{{ user_modifications.username }} ALL=(ALL) NOPASSWD:ALL"
+        create: yes
+        mode: '0440'
+        validate: 'visudo -cf %s'
+        state: "{{ 'present' if user_modifications.sudo_access else 'absent' }}"
+
+    - name: Verrouiller/Déverrouiller le compte
+      user:
+        name: "{{ user_modifications.username }}"
+        password_lock: "{{ user_modifications.lock_account }}"
+
+    - name: Confirmation des modifications
+      debug:
+        msg: "Utilisateur {{ user_modifications.username }} modifié avec succès"

@@ -1,0 +1,20 @@
+---
+- name: "Create users on managed_hosts"
+  hosts: "managed_hosts"
+  become: true
+  become_method: sudo
+  gather_facts: true
+  tasks:
+    - name: "Create user tata"
+      user:
+        name: "tata"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Add SSH key for tata"
+      authorized_key:
+        user: "tata"
+        state: present
+        key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICgRGujkvF/Q6mWRUyveDioYSuvKAxvwAMHjYKbKtCFf ola@blind"
+        manage_dir: true

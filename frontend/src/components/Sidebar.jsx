@@ -19,7 +19,8 @@ import {
   Key,
   Settings,
   Trash2,
-  UserCheck
+  UserCheck,
+  Play
 } from "lucide-react";
 
 const Sidebar = ({ setView }) => {
@@ -87,20 +88,39 @@ const Sidebar = ({ setView }) => {
       ]
     },
     {
+      id: "permissions",
+      label: "Permissions", 
+      icon: Key,
+      action: () => setView("permissions")
+   },
+    {
       id: "logs",
       label: "Logs",
       icon: FileText,
-      hasSubmenu: true,
-      submenu: [
-        { label: "Tous", view: "logs", icon: FileText },
-        ]
+      action: () => setView("logs")
     },
     {
       id: "console",
       label: "Console",
       icon: Terminal,
       action: () => setView("console")
-    }
+    },
+    {
+      id: "ansible",
+      label: "Ansible",
+      icon: Play,
+      action: () => setView("ansible")
+    },
+      {
+    id: "automation",
+    label: "Automatisation",
+    icon: Calendar,
+    hasSubmenu: true,
+    submenu: [
+      { label: "Planifier des tâches", view: "automation", icon: Plus },
+      { label: "Tâches planifiées", view: "scheduled_tasks", icon: AlignLeft }
+    ]
+  }
   ];
 
   return (

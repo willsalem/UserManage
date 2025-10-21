@@ -1,0 +1,56 @@
+---
+- name: "Create users on managed_hosts"
+  hosts: "managed_hosts"
+  become: true
+  become_method: sudo
+  gather_facts: true
+  tasks:
+    - name: "Create user sisi"
+      user:
+        name: "sisi"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Create user soso"
+      user:
+        name: "soso"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Create user romain"
+      user:
+        name: "romain"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Create user Romaine"
+      user:
+        name: "Romaine"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Create user Rodrigue"
+      user:
+        name: "Rodrigue"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Create user vinicius"
+      user:
+        name: "vinicius"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+    - name: "Create user ronaldo"
+      user:
+        name: "ronaldo"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+

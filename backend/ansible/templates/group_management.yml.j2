@@ -1,0 +1,52 @@
+---
+- name: Gestion des groupes système
+  hosts: {{ target_group | default('target_hosts') }}
+  become: yes
+  vars:
+    group_operations: {{ group_operations | default([]) | to_json }}
+
+  tasks:
+    - name: Créer les groupes
+      group:
+        name: "{{ item.name }}"
+        gid: "{{ item.gid | default(omit) }}"
+        state: present
+      loop: "{{ group_operations }}"
+      when: item.action == 'create'
+      register: group_creation
+
+    - name: Supprimer les groupes
+      group:
+        name: "{{ item.name }}"
+        state: absent
+      loop: "{{ group_operations }}"
+      when: item.action == 'delete'
+      register: group_deletion
+
+    - name: Ajouter des utilisateurs aux groupes
+      user:
+        name: "{{ item.username }}"
+        groups: "{{ item.groups | join(',') }}"
+        append: "{{ item.append | default(true) }}"
+      loop: "{{ group_operations }}"
+      when: 
+        - item.action == 'add_user'
+        - item.username is defined
+        - item.groups is defined
+
+    - name: Retirer des utilisateurs des groupes
+      shell: |
+        {% for group in item.groups %}
+        gpasswd -d {{ item.username }} {{ group }} || true
+        {% endfor %}
+      loop: "{{ group_operations }}"
+      when: 
+        - item.action == 'remove_user'
+        - item.username is defined
+        - item.groups is defined
+
+    - name: Afficher les résultats
+      debug:
+        msg: "Opération {{ item.item.action }} sur {{ item.item.name }} - {{ 'Succès' if item.changed else 'Aucun changement' }}"
+      loop: "{{ (group_creation.results | default([])) + (group_deletion.results | default([])) }}"
+      when: item.item is defined

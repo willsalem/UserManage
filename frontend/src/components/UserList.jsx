@@ -1,82 +1,126 @@
 import React, { useEffect, useState } from "react";
 import { Pie, Line } from "react-chartjs-2";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement } from "chart.js";
-import { Users, UserCheck, UserX, Terminal, Search, Filter, Plus, Trash2, LogOut, PieChart, TrendingUp, User, Shield, Activity, Calendar, AlertCircle } from "lucide-react";
+import { Users, UserCheck, UserX, Terminal, Search, Filter, Plus, Trash2, LogOut, PieChart, TrendingUp, User, Shield, Activity, Calendar, AlertCircle, RefreshCw } from "lucide-react";
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement);
+
+// Configuration de l'API
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const UserList = () => {
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
+  // Fonction pour récupérer les utilisateurs depuis l'API
+  const fetchUsers = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users`); // Ajout de /api/
+      const data = await response.json();
+      
+      // Vérification de la structure de la réponse
+      if (!data.success && !data.users) {
+        throw new Error('Format de réponse invalide');
+      }
+
+      // Transformation des données en format attendu
+      const transformedUsers = data.users.map(user => ({
+        fullName: user.fullName || user.username,
+        username: user.username,
+        primaryGroup: user.primaryGroup,
+        secondaryGroups: Array.isArray(user.secondaryGroups) ? user.secondaryGroups : [],
+        shell: user.shell || '/bin/bash',
+        homeDirectory: user.homeDirectory || `/home/${user.username}`,
+        status: user.status?.toLowerCase() === 'actif' ? 'actif' : 'inactif',
+        lastModified: user.lastLogin || 'Jamais',
+        role: user.role || (user.primaryGroup === 'sudo' || (user.secondaryGroups || []).includes('sudo') ? 'Admin' : 'Utilisateur'),
+        initials: getInitials(user.fullName || user.username)
+      }));
+
+      // Filtrer les utilisateurs système
+      const filteredUsers = transformedUsers.filter(user => {
+        const systemUsers = ['root', 'daemon', 'bin', 'sys', 'sync', 'games'];
+        return !systemUsers.includes(user.username) && !user.shell.includes('nologin');
+      });
+
+      setUsers(filteredUsers);
+    } catch (err) {
+      console.error('Erreur détaillée:', err);
+      setError('Erreur lors du chargement des utilisateurs');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fonction pour générer les initiales
+  const getInitials = (name) => {
+    if (!name) return "??";
+    const nameParts = name.split(' ');
+    if (nameParts.length >= 2) {
+      return (nameParts[0][0] + nameParts[1][0]).toUpperCase();
+    }
+    return nameParts[0].substring(0, 2).toUpperCase();
+  };
+
+  // Fonction pour supprimer un utilisateur
+  const handleDelete = async (username) => {
+    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur ${username} ?`)) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/users/${username}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          remove_home: true,
+          remove_group: false,
+          force: false
+        })
+      });
+
+      const data = await response.json();
+      
+      if (response.ok) {
+        alert(`Utilisateur ${username} supprimé avec succès`);
+        // Recharger la liste des utilisateurs
+        await fetchUsers();
+      } else {
+        throw new Error(data.error || 'Erreur lors de la suppression');
+      }
+    } catch (err) {
+      console.error('Erreur lors de la suppression:', err);
+      alert(`Erreur lors de la suppression de ${username}: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fonction pour déconnecter/désactiver un utilisateur
+  const handleLogout = (username) => {
+    // Cette fonctionnalité nécessiterait une API endpoint supplémentaire
+    alert(`Fonctionnalité de déconnexion pour ${username} à implémenter`);
+  };
+
+  // Charger les utilisateurs au montage du composant
   useEffect(() => {
-    const fakeUsers = [
-      { 
-        fullName: "Jean Dupont", 
-        username: "jdupont", 
-        primaryGroup: "dev", 
-        secondaryGroups: ["test", "users"], 
-        shell: "/bin/bash", 
-        homeDirectory: "/home/jdupont",
-        status: "actif", 
-        lastModified: "2024-01-15",
-        role: "Utilisateur",
-        initials: "JD"
-      },
-      { 
-        fullName: "Marie Bossé", 
-        username: "admin01", 
-        primaryGroup: "sudo", 
-        secondaryGroups: ["admin", "wheel"], 
-        shell: "/bin/zsh", 
-        homeDirectory: "/home/admin01",
-        status: "inactif", 
-        lastModified: "2024-01-10",
-        role: "Admin",
-        initials: "MB"
-      },
-      { 
-        fullName: "Will Smith", 
-        username: "will", 
-        primaryGroup: "sudo", 
-        secondaryGroups: ["docker", "www-data"], 
-        shell: "/bin/bash", 
-        homeDirectory: "/home/will",
-        status: "actif", 
-        lastModified: "2024-01-20",
-        role: "Admin",
-        initials: "WS"
-      },
-      { 
-        fullName: "Alice Developer", 
-        username: "alice", 
-        primaryGroup: "users", 
-        secondaryGroups: ["git", "node"], 
-        shell: "/bin/bash", 
-        homeDirectory: "/home/alice",
-        status: "actif", 
-        lastModified: "2024-01-18",
-        role: "Utilisateur",
-        initials: "AD"
-      },
-    ];
-    setUsers(fakeUsers);
+    fetchUsers();
   }, []);
 
   const totalUsers = users.length;
-  const activeUsers = users.filter((u) => u.status === "actif").length;
-  const inactiveUsers = totalUsers - activeUsers;
-  const bashUsers = users.filter((u) => u.shell === "/bin/bash").length;
-
-  const handleDelete = (username) => {
-    alert(`Suppression de l'utilisateur : ${username}`);
-  };
-
-  const handleLogout = (username) => {
-    alert(`Fermeture de session pour : ${username}`);
-  };
+  const activeUsers = users.filter(u => u.status === 'actif').length;
+  const inactiveUsers = users.filter(u => u.status === 'inactif').length;
+  const bashUsers = users.filter(u => u.shell === '/bin/bash').length;
 
   // Filtrage des utilisateurs
   const filteredUsers = users.filter(user => {
@@ -97,6 +141,7 @@ const UserList = () => {
           }
         }
       `}</style>
+      
       {/* Section Statistiques */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <PremiumStatCard 
@@ -148,13 +193,22 @@ const UserList = () => {
                   Liste des utilisateurs
                 </h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Gestion et supervision des comptes
+                  Gestion et supervision des comptes ({filteredUsers.length} utilisateur{filteredUsers.length > 1 ? 's' : ''})
                 </p>
               </div>
             </div>
             
-            {/* Barre de recherche et filtres */}
+            {/* Bouton de rafraîchissement et filtres */}
             <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={fetchUsers}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl font-medium transition-all duration-200 transform hover:scale-105 disabled:scale-100"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                {loading ? 'Chargement...' : 'Actualiser'}
+              </button>
+              
               <div className="relative">
                 <input
                   type="text"
@@ -187,316 +241,164 @@ const UserList = () => {
                 <option value="actif">Actif</option>
                 <option value="inactif">Inactif</option>
               </select>
-              
             </div>
           </div>
+          
+          {/* Affichage des erreurs */}
+          {error && (
+            <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-xl flex items-center gap-2">
+              <AlertCircle className="w-5 h-5" />
+              <div>
+                <p className="font-medium">Erreur de chargement</p>
+                <p className="text-sm">{error}</p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Liste des utilisateurs */}
         <div className="overflow-x-auto">
-          <table className="min-w-full table-fixed">
-            <thead className="bg-gray-50 dark:bg-gray-700">
-              <tr>
-                <th className="w-1/5 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-                  Nom d'utilisateur
-                </th>
-                <th className="w-1/5 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-                  Nom complet
-                </th>
-                <th className="w-1/6 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-                  Rôle
-                </th>
-                <th className="w-1/4 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-                  Groupes
-                </th>
-                <th className="w-1/6 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-                  État
-                </th>
-                <th className="w-1/6 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredUsers.map((user, index) => (
-                <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-all duration-200">
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center text-white font-semibold text-sm shadow-md flex-shrink-0">
-                        {user.initials}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                          {user.username}
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 truncate">
-                          <Terminal className="w-3 h-3 flex-shrink-0" />
-                          <span className="truncate">{user.homeDirectory}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  
-                  <td className="px-4 py-4">
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{user.fullName}</div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-1">
-                        <div className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0"></div>
-                        <span className="truncate">{user.shell}</span>
-                      </div>
-                    </div>
-                  </td>
-                  
-                  <td className="px-4 py-4">
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg ${
-                      user.role === 'Admin' 
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800' 
-                        : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600'
-                    }`}>
-                      {user.role === 'Admin' ? <Shield className="w-3 h-3" /> : <User className="w-3 h-3" />}
-                      {user.role}
-                    </span>
-                  </td>
-                  
-                  <td className="px-4 py-4">
-                    <div className="space-y-1">
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                        {user.primaryGroup}
-                      </div>
-                      <div className="flex gap-1 flex-wrap">
-                        {user.secondaryGroups.slice(0, 2).map((group, idx) => (
-                          <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300 border border-blue-200 dark:border-blue-800 truncate">
-                            {group}
-                          </span>
-                        ))}
-                        {user.secondaryGroups.length > 2 && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
-                            +{user.secondaryGroups.length - 2}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  
-                  <td className="px-4 py-4">
-                    <div className="space-y-2">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg ${
-                        user.status === "actif" 
-                          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border border-green-200 dark:border-green-800" 
-                          : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 border border-red-200 dark:border-red-800"
-                      }`}>
-                        <div className={`w-2 h-2 rounded-full ${user.status === "actif" ? "bg-green-600" : "bg-red-600"}`}></div>
-                        {user.status === "actif" ? "Actif" : "Inactif"}
-                      </span>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Calendar className="w-3 h-3 flex-shrink-0" />
-                        <span className="truncate">{user.lastModified}</span>
-                      </div>
-                    </div>
-                  </td>
-                  
-                  <td className="px-4 py-4">
-                    <div className="space-y-2">
-                      <button 
-                        onClick={() => handleDelete(user.username)} 
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-all duration-200 transform hover:scale-105"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Supprimer
-                      </button>
-                      <button 
-                        onClick={() => handleLogout(user.username)} 
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-all duration-200 transform hover:scale-105"
-                      >
-                        <LogOut className="w-3 h-3" />
-                        Désactiver
-                      </button>
-                    </div>
-                  </td>
+          {loading ? (
+            <div className="p-8 text-center">
+              <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-blue-600" />
+              <p className="text-gray-500 dark:text-gray-400">Chargement des utilisateurs...</p>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="p-8 text-center">
+              <Users className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+              <p className="text-gray-500 dark:text-gray-400">
+                {users.length === 0 ? "Aucun utilisateur trouvé" : "Aucun utilisateur ne correspond aux filtres"}
+              </p>
+            </div>
+          ) : (
+            <table className="min-w-full table-fixed">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="w-1/5 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    Nom d'utilisateur
+                  </th>
+                  <th className="w-1/5 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    Nom complet
+                  </th>
+                  <th className="w-1/6 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    Rôle
+                  </th>
+                  <th className="w-1/4 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    Groupes
+                  </th>
+                  <th className="w-1/6 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    État
+                  </th>
+                  <th className="w-1/6 px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {filteredUsers.map((user, index) => (
+                  <tr key={`${user.username}-${index}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-all duration-200">
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center text-white font-semibold text-sm shadow-md flex-shrink-0">
+                          {user.initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
+                            {user.username}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 truncate">
+                            <Terminal className="w-3 h-3 flex-shrink-0" />
+                            <span className="truncate">{user.homeDirectory}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    
+                    <td className="px-4 py-4">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{user.fullName}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-1">
+                          <div className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0"></div>
+                          <span className="truncate">{user.shell}</span>
+                        </div>
+                      </div>
+                    </td>
+                    
+                    <td className="px-4 py-4">
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg ${
+                        user.role === 'Admin' 
+                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800' 
+                          : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600'
+                      }`}>
+                        {user.role === 'Admin' ? <Shield className="w-3 h-3" /> : <User className="w-3 h-3" />}
+                        {user.role}
+                      </span>
+                    </td>
+                    
+                    <td className="px-4 py-4">
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                          {user.primaryGroup}
+                        </div>
+                        <div className="flex gap-1 flex-wrap">
+                          {user.secondaryGroups.slice(0, 2).map((group, idx) => (
+                            <span key={idx} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300 border border-blue-200 dark:border-blue-800 truncate">
+                              {group}
+                            </span>
+                          ))}
+                          {user.secondaryGroups.length > 2 && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
+                              +{user.secondaryGroups.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    
+                    <td className="px-4 py-4">
+                      <div className="space-y-2">
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg ${
+                          user.status === "actif" 
+                            ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border border-green-200 dark:border-green-800" 
+                            : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 border border-red-200 dark:border-red-800"
+                        }`}>
+                          <div className={`w-2 h-2 rounded-full ${user.status === "actif" ? "bg-green-600" : "bg-red-600"}`}></div>
+                          {user.status === "actif" ? "Actif" : "Inactif"}
+                        </span>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3 flex-shrink-0" />
+                          <span className="truncate">{user.lastModified}</span>
+                        </div>
+                      </div>
+                    </td>
+                    
+                    <td className="px-4 py-4">
+                      <div className="space-y-2">
+                        <button 
+                          onClick={() => handleDelete(user.username)} 
+                          disabled={loading}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Supprimer
+                        </button>
+                        <button 
+                          onClick={() => handleLogout(user.username)} 
+                          disabled={loading}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                        >
+                          <LogOut className="w-3 h-3" />
+                          Désactiver
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
-
-      {/* Section Graphiques */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* Répartition des Shells */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 xl:col-span-5">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-md">
-                <PieChart className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
-                  Distribution des Shells
-                </h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Répartition par type de shell
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="h-64 w-full flex items-center justify-center">
-            <Pie
-              data={{
-                labels: ['/bin/bash', '/bin/zsh', 'Autres'],
-                datasets: [
-                  {
-                    label: 'Shells',
-                    data: [
-                      users.filter((u) => u.shell === "/bin/bash").length,
-                      users.filter((u) => u.shell === "/bin/zsh").length,
-                      users.filter((u) => u.shell !== "/bin/bash" && u.shell !== "/bin/zsh").length,
-                    ],
-                    backgroundColor: [
-                      'rgba(37, 99, 235, 0.8)',
-                      'rgba(37, 99, 235, 0.6)', 
-                      'rgba(37, 99, 235, 0.4)'
-                    ],
-                    borderColor: [
-                      'rgb(37, 99, 235)',
-                      'rgb(37, 99, 235)', 
-                      'rgb(37, 99, 235)'
-                    ],
-                    borderWidth: 2,
-                    hoverOffset: 6,
-                  },
-                ],
-              }}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { 
-                  legend: { 
-                    position: 'bottom',
-                    labels: {
-                      padding: 20,
-                      font: { size: 12, weight: '500' },
-                      color: '#6B7280'
-                    }
-                  },
-                  tooltip: {
-                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                    titleColor: '#fff',
-                    bodyColor: '#fff',
-                    borderColor: 'rgba(255, 255, 255, 0.1)',
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                  }
-                },
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Évolution mensuelle */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 xl:col-span-7">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-md">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
-                  Croissance Utilisateurs
-                </h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Évolution sur les 6 derniers mois
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-blue-600"></div>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">Utilisateurs ajoutés</span>
-            </div>
-          </div>
-          
-          <div className="h-72">
-            <Line
-              data={{
-                labels: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'],
-                datasets: [
-                  {
-                    label: 'Utilisateurs ajoutés',
-                    data: [1, 2, 2, 3, 5, 4],
-                    fill: true,
-                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                    borderColor: 'rgb(37, 99, 235)',
-                    borderWidth: 3,
-                    tension: 0.4,
-                    pointRadius: 6,
-                    pointBackgroundColor: 'rgb(37, 99, 235)',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 3,
-                    pointHoverRadius: 8,
-                  },
-                ],
-              }}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                  intersect: false,
-                  mode: 'index',
-                },
-                plugins: { 
-                  legend: { display: false },
-                  tooltip: {
-                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                    titleColor: '#fff',
-                    bodyColor: '#fff',
-                    borderColor: 'rgba(255, 255, 255, 0.1)',
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    displayColors: false,
-                  }
-                },
-                scales: {
-                  x: { 
-                    grid: { display: false },
-                    border: { display: false },
-                    ticks: {
-                      color: '#6B7280',
-                      font: { size: 12, weight: '500' }
-                    }
-                  },
-                  y: { 
-                    grid: { 
-                      color: 'rgba(156, 163, 175, 0.1)',
-                      drawBorder: false,
-                    },
-                    border: { display: false },
-                    ticks: {
-                      color: '#6B7280',
-                      font: { size: 12, weight: '500' }
-                    }
-                  },
-                },
-              }}
-            />
-          </div>
-          
-          {/* Statistiques en bas */}
-          <div className="flex items-center justify-between mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-800 dark:text-gray-100">17</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">Total ajoutés</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">+41%</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">vs mois dernier</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-800 dark:text-gray-100">2.8</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">Moyenne/mois</div>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };
@@ -630,49 +532,5 @@ const PremiumStatCard = ({ title, value, change, icon: Icon, isPrimary = false, 
     </div>
   );
 };
-
-// StatCard moderne unifié avec le design sidebar (gardé pour compatibilité)
-const ModernStatCard = ({ title, value, change, icon: Icon, isMain = false }) => (
-  <div className={`rounded-xl shadow-lg border p-6 transition-all duration-200 transform hover:scale-[1.02] ${
-    isMain 
-      ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white border-blue-600 shadow-blue-200 dark:shadow-blue-900/20' 
-      : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-white border-gray-200 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/10 hover:border-blue-200 dark:hover:border-blue-800'
-  }`}>
-    <div className="flex items-center justify-between mb-4">
-      <div className={`text-xs font-semibold uppercase tracking-wider ${
-        isMain ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'
-      }`}>
-        {title}
-      </div>
-      <div className={`p-2 rounded-xl ${
-        isMain 
-          ? 'bg-white/20 backdrop-blur-sm text-white' 
-          : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-      }`}>
-        <Icon className="w-5 h-5" />
-      </div>
-    </div>
-    
-    <div className="text-3xl font-bold mb-2">
-      {value}
-    </div>
-    
-    <div className="flex items-center gap-2">
-      <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold ${
-        isMain 
-          ? 'bg-white/20 backdrop-blur-sm text-white'
-          : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-      }`}>
-        <TrendingUp className="w-3 h-3" />
-        {change}
-      </div>
-      <span className={`text-xs ${
-        isMain ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'
-      }`}>
-        vs mois dernier
-      </span>
-    </div>
-  </div>
-);
 
 export default UserList;

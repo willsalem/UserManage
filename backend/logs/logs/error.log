@@ -1,0 +1,370 @@
+[2025-08-25 15:54:12,250] ERROR in console: Erreur lors de l'exécution de la commande: [Errno 2] No such file or directory: '/home/user'
+[2025-08-25 15:54:23,134] ERROR in console: Erreur lors de l'exécution de la commande: [Errno 2] No such file or directory: '/home/user'
+[2025-08-25 15:54:38,082] ERROR in console: Erreur lors de l'exécution de la commande: [Errno 2] No such file or directory: '/home/user'
+[2025-08-25 16:31:05,231] ERROR in groups_routes: Échec récupération des membres du groupe samira : Script scripts/groups/group_members.sh non trouvé
+[2025-08-25 16:31:18,187] ERROR in groups_routes: Échec suppression du groupe samira : {"error": "Impossible de supprimer : des utilisateurs ont ce groupe comme groupe primaire: samira. Utilisez --force pour forcer la suppression."}
+
+[2025-08-25 16:31:28,044] ERROR in groups_routes: Échec suppression du groupe samira : {"error": "Impossible de supprimer : un utilisateur porte le même nom que ce groupe."}
+
+[2025-08-25 16:31:40,165] ERROR in groups_routes: Échec récupération des membres du groupe G1 : Script scripts/groups/group_members.sh non trouvé
+[2025-08-25 16:31:44,419] ERROR in groups_routes: Échec suppression du groupe G1 : {"error": "Impossible de supprimer : des utilisateurs ont ce groupe comme groupe primaire: u2. Utilisez --force pour forcer la suppression."}
+
+[2025-08-25 16:31:52,096] ERROR in groups_routes: Échec suppression du groupe G1 : {"error": "Impossible de supprimer le groupe 'G1' : des utilisateurs l'utilisent encore comme groupe primaire."}
+
+[2025-08-25 16:32:33,991] ERROR in groups_routes: Échec récupération des membres du groupe Rere : Script scripts/groups/group_members.sh non trouvé
+[2025-08-25 16:32:41,337] ERROR in groups_routes: Échec récupération des membres du groupe dasa : Script scripts/groups/group_members.sh non trouvé
+[2025-09-11 14:29:06,560] ERROR in ssh_checker: [ANSIBLE] Erreur check_port 192.168.1.103:22 -> 'str' object cannot be interpreted as an integer
+[2025-09-11 14:29:06,793] ERROR in playbook_gener: [ANSIBLE] Erreur génération playbook: No filter named 'to_json'.
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/playbook_gener.py", line 34, in generate_playbook
+    template = self.env.get_template(template_file)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/jinja2/environment.py", line 1010, in get_template
+    return self._load_template(name, globals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/jinja2/environment.py", line 969, in _load_template
+    template = self.loader.load(self, name, self.make_globals(globals))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/jinja2/loaders.py", line 138, in load
+    code = environment.compile(source, name, filename)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/jinja2/environment.py", line 768, in compile
+    self.handle_exception(source=source_hint)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/jinja2/environment.py", line 936, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "/home/salem27/user-management/backend/ansible/templates/add_user.yml.j2", line 8, in template
+    groups: {{ groups | default([]) | to_json }}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+jinja2.exceptions.TemplateAssertionError: No filter named 'to_json'.
+[2025-09-11 14:37:59,403] ERROR in ssh_checker: [ANSIBLE] Erreur check_port 192.168.1.103:22 -> 'str' object cannot be interpreted as an integer
+[2025-09-11 15:09:39,861] ERROR in playbook_gener: [ANSIBLE] Erreur génération playbook: 'list' object is not a mapping
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/playbook_gener.py", line 49, in generate_playbook
+    context = {"target_group": target_group, **data}
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'list' object is not a mapping
+[2025-09-11 15:13:32,556] ERROR in playbook_gener: [ANSIBLE] Erreur génération playbook: 'list' object is not a mapping
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/playbook_gener.py", line 49, in generate_playbook
+    context = {"target_group": target_group, **data}
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'list' object is not a mapping
+[2025-09-11 15:18:34,093] ERROR in ssh_checker: [ANSIBLE] Erreur inattendue test_ssh_auth root@192.168.1.103: [Errno 2] No such file or directory: '~/.ssh/id_rsa'
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/ssh_checker.py", line 28, in test_ssh_auth
+    client.connect(host, port=port, username=username, key_filename=ssh_key_path, timeout=timeout)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 485, in connect
+    self._auth(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 730, in _auth
+    key = self._key_from_filepath(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 638, in _key_from_filepath
+    key = klass.from_private_key_file(key_path, password)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/pkey.py", line 421, in from_private_key_file
+    key = cls(filename=filename, password=password)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/rsakey.py", line 64, in __init__
+    self._from_private_key_file(filename, password)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/rsakey.py", line 196, in _from_private_key_file
+    data = self._read_private_key_file("RSA", filename, password)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/pkey.py", line 494, in _read_private_key_file
+    with open(filename, "r") as f:
+         ^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/.ssh/id_rsa'
+[2025-09-11 15:19:33,146] ERROR in ssh_checker: [ANSIBLE] Erreur inattendue test_ssh_auth root@192.168.1.103: [Errno 2] No such file or directory: '~/.ssh/id_rsa'
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/ssh_checker.py", line 28, in test_ssh_auth
+    client.connect(host, port=port, username=username, key_filename=ssh_key_path, timeout=timeout)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 485, in connect
+    self._auth(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 730, in _auth
+    key = self._key_from_filepath(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 638, in _key_from_filepath
+    key = klass.from_private_key_file(key_path, password)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/pkey.py", line 421, in from_private_key_file
+    key = cls(filename=filename, password=password)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/rsakey.py", line 64, in __init__
+    self._from_private_key_file(filename, password)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/rsakey.py", line 196, in _from_private_key_file
+    data = self._read_private_key_file("RSA", filename, password)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/pkey.py", line 494, in _read_private_key_file
+    with open(filename, "r") as f:
+         ^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '~/.ssh/id_rsa'
+[2025-09-11 15:23:54,153] ERROR in ssh_checker: [ANSIBLE] Erreur inattendue test_ssh_auth root@192.168.1.103: q must be exactly 160, 224, or 256 bits long
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/ssh_checker.py", line 36, in test_ssh_auth
+    client.connect(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 485, in connect
+    self._auth(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 734, in _auth
+    self._transport.auth_publickey(username, key)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 1658, in auth_publickey
+    return self.auth_handler.wait_for_response(my_event)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 248, in wait_for_response
+    raise e
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 2185, in run
+    handler(m)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 404, in _parse_service_accept
+    sig = self.private_key.sign_ssh_data(blob, algorithm)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/dsskey.py", line 120, in sign_ssh_data
+    ).private_key(backend=default_backend())
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 253, in private_key
+    return ossl.load_dsa_private_numbers(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/backends/openssl/backend.py", line 708, in load_dsa_private_numbers
+    dsa._check_dsa_private_numbers(numbers)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 294, in _check_dsa_private_numbers
+    _check_dsa_parameters(parameters)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 286, in _check_dsa_parameters
+    raise ValueError("q must be exactly 160, 224, or 256 bits long")
+ValueError: q must be exactly 160, 224, or 256 bits long
+[2025-09-11 15:48:56,781] ERROR in ssh_checker: [SSH] Connection failed: q must be exactly 160, 224, or 256 bits long
+[2025-09-11 15:48:56,790] ERROR in ssh_checker: Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/ssh_checker.py", line 39, in test_ssh_auth
+    client.connect(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 485, in connect
+    self._auth(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 734, in _auth
+    self._transport.auth_publickey(username, key)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 1658, in auth_publickey
+    return self.auth_handler.wait_for_response(my_event)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 248, in wait_for_response
+    raise e
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 2185, in run
+    handler(m)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 404, in _parse_service_accept
+    sig = self.private_key.sign_ssh_data(blob, algorithm)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/dsskey.py", line 120, in sign_ssh_data
+    ).private_key(backend=default_backend())
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 253, in private_key
+    return ossl.load_dsa_private_numbers(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/backends/openssl/backend.py", line 708, in load_dsa_private_numbers
+    dsa._check_dsa_private_numbers(numbers)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 294, in _check_dsa_private_numbers
+    _check_dsa_parameters(parameters)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 286, in _check_dsa_parameters
+    raise ValueError("q must be exactly 160, 224, or 256 bits long")
+ValueError: q must be exactly 160, 224, or 256 bits long
+
+[2025-09-11 15:49:57,489] ERROR in ssh_checker: [SSH] Connection failed: q must be exactly 160, 224, or 256 bits long
+[2025-09-11 15:49:57,499] ERROR in ssh_checker: Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/ssh_checker.py", line 39, in test_ssh_auth
+    client.connect(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 485, in connect
+    self._auth(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 734, in _auth
+    self._transport.auth_publickey(username, key)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 1658, in auth_publickey
+    return self.auth_handler.wait_for_response(my_event)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 248, in wait_for_response
+    raise e
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 2185, in run
+    handler(m)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 404, in _parse_service_accept
+    sig = self.private_key.sign_ssh_data(blob, algorithm)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/dsskey.py", line 120, in sign_ssh_data
+    ).private_key(backend=default_backend())
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 253, in private_key
+    return ossl.load_dsa_private_numbers(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/backends/openssl/backend.py", line 708, in load_dsa_private_numbers
+    dsa._check_dsa_private_numbers(numbers)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 294, in _check_dsa_private_numbers
+    _check_dsa_parameters(parameters)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/cryptography/hazmat/primitives/asymmetric/dsa.py", line 286, in _check_dsa_parameters
+    raise ValueError("q must be exactly 160, 224, or 256 bits long")
+ValueError: q must be exactly 160, 224, or 256 bits long
+
+[2025-09-17 11:25:25,823] ERROR in ansible_routes: [ERROR] Playbook execution failed: Unknown error
+[2025-09-17 11:31:17,453] ERROR in run_ansible: [ANSIBLE] Playbook execution error: 'AnsibleRunner' object has no attribute '_parse_ansible_output'
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/run_ansible.py", line 70, in run_playbook
+    'logs': self._parse_ansible_output(result.stdout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'AnsibleRunner' object has no attribute '_parse_ansible_output'
+[2025-09-17 11:31:17,466] ERROR in ansible_routes: [ERROR] Playbook execution failed: 'AnsibleRunner' object has no attribute '_parse_ansible_output'
+[2025-09-17 11:39:16,801] ERROR in ansible_routes: [ERROR] Playbook execution failed: Unknown error
+[2025-09-17 12:04:03,680] ERROR in playbook_gener: [ANSIBLE] Erreur génération playbook: expected token 'end of print statement', got '{'
+[2025-09-17 13:53:18,630] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-17 13:53:18,631] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.1.103: Failed to connect to the host via ssh: ssh: connect to host
+[2025-09-17 13:53:18,633] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.1.103 port 22: Connection timed out
+[2025-09-17 13:58:09,642] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-17 13:58:09,643] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.1.103: Failed to connect to the host via ssh: ssh: connect to host
+[2025-09-17 13:58:09,644] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.1.103 port 22: Connection timed out
+[2025-09-18 16:38:18,449] ERROR in ssh_checker: [SSH] Key not found: /home/salem27/.ssh/id_ed25519
+[2025-09-18 16:38:26,780] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-18 16:38:26,782] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.29.243: Failed to connect to the host via ssh: Warning: Permanently
+[2025-09-18 16:38:26,783] ERROR in run_ansible: [ANSIBLE] STDERR: added '192.168.29.243' (ED25519) to the list of known hosts.
+[2025-09-18 16:38:26,784] ERROR in run_ansible: [ANSIBLE] STDERR: sami@192.168.29.243: Permission denied (publickey,password).
+[2025-09-18 16:45:53,750] ERROR in ssh_checker: [SSH] Connection failed: Authentication failed.
+[2025-09-18 16:45:53,813] ERROR in ssh_checker: Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/ansible/ssh_checker.py", line 71, in test_ssh_auth
+    client.connect(**connect_kwargs)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 485, in connect
+    self._auth(
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 818, in _auth
+    raise saved_exception
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/client.py", line 794, in _auth
+    self._transport.auth_publickey(username, key)
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/transport.py", line 1658, in auth_publickey
+    return self.auth_handler.wait_for_response(my_event)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salem27/user-management/backend/venv/lib/python3.12/site-packages/paramiko/auth_handler.py", line 263, in wait_for_response
+    raise e
+paramiko.ssh_exception.AuthenticationException: Authentication failed.
+
+[2025-09-18 16:45:59,473] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-18 16:45:59,474] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.29.243: Failed to connect to the host via ssh: Warning: Permanently
+[2025-09-18 16:45:59,475] ERROR in run_ansible: [ANSIBLE] STDERR: added '192.168.29.243' (ED25519) to the list of known hosts.
+[2025-09-18 16:45:59,476] ERROR in run_ansible: [ANSIBLE] STDERR: ola@192.168.29.243: Permission denied (publickey,password).
+[2025-09-18 16:56:07,754] ERROR in ssh_checker: [SSH] Key not found: /home/salem27/.ssh/id_ed25519
+[2025-09-18 16:57:40,537] ERROR in ssh_checker: [SSH] Key not found: /home/salem27/.ssh/id_ed25519
+[2025-09-19 09:36:09,312] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-19 09:36:09,498] ERROR in users_routes: Échec de création utilisateur Gaetan : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-19 10:14:36,802] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-19 10:14:36,803] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.1.103: Failed to connect to the host via ssh: ssh: connect to host
+[2025-09-19 10:14:36,804] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.1.103 port 22: No route to host
+[2025-09-21 04:09:35,960] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 04:09:36,041] ERROR in users_routes: Échec de création utilisateur xx : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 04:10:07,357] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 04:10:07,363] ERROR in users_routes: Échec de création utilisateur bebe : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 04:24:21,598] ERROR in users_routes: Erreur inattendue dans run_script : name 'args' is not defined
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 16, in run_script
+    if args:
+       ^^^^
+NameError: name 'args' is not defined
+[2025-09-21 04:24:21,603] ERROR in users_routes: Échec de création utilisateur bebe : name 'args' is not defined
+[2025-09-21 04:25:02,105] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 04:25:02,127] ERROR in users_routes: Échec de création utilisateur bebe : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 20:33:47,338] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 20:33:47,398] ERROR in users_routes: Échec de création utilisateur hh : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 20:34:26,820] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 20:34:26,826] ERROR in users_routes: Échec de création utilisateur hee : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 20:37:28,825] ERROR in users_routes: Erreur inattendue dans run_script : expected str, bytes or os.PathLike object, not NoneType
+Traceback (most recent call last):
+  File "/home/salem27/user-management/backend/api/users_routes.py", line 21, in run_script
+    result = subprocess.run(
+             ^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/usr/lib/python3.12/subprocess.py", line 1885, in _execute_child
+    self.pid = _fork_exec(
+               ^^^^^^^^^^^
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+[2025-09-21 20:37:28,830] ERROR in users_routes: Échec de création utilisateur dhdhd : expected str, bytes or os.PathLike object, not NoneType
+[2025-09-22 16:07:07,077] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-22 16:07:07,164] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.227.249: Failed to connect to the host via ssh: ssh: connect to host
+[2025-09-22 16:07:07,166] ERROR in run_ansible: [ANSIBLE] STDERR: 192.168.227.249 port 22: Connection timed out
+[2025-09-24 21:53:25,376] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Unhandled error in Python interpreter discovery for host
+[2025-09-24 21:53:25,405] ERROR in run_ansible: [ANSIBLE] STDERR: 198.168.227.249: Failed to connect to the host via ssh: ssh: connect to host
+[2025-09-24 21:53:25,407] ERROR in run_ansible: [ANSIBLE] STDERR: 198.168.227.249 port 22: Connection timed out
+[2025-09-25 19:40:05,482] ERROR in run_ansible: [ANSIBLE] STDERR: ERROR! the playbook: ansible_files/playbooks/face5710-f9f1-4a4a-b1ff-f05768b61f58_playbook.yml could not be found
+[2025-09-25 19:41:30,942] ERROR in run_ansible: [ANSIBLE] STDERR: ERROR! Hosts list cannot be empty. Please check your playbook
+[2025-09-25 19:46:12,710] ERROR in ansible_routes: Error in create_user: PlaybookGenerator.generate_playbook() got an unexpected keyword argument 'users'
+[2025-09-25 19:48:44,210] ERROR in ansible_routes: Error in create_user: PlaybookGenerator.generate_playbook() got an unexpected keyword argument 'users_data'
+[2025-09-25 19:50:20,966] ERROR in ansible_routes: Error in create_user: PlaybookGenerator.generate_playbook() got an unexpected keyword argument 'users'
+[2025-09-25 19:50:35,662] ERROR in ansible_routes: Error in create_user: PlaybookGenerator.generate_playbook() got an unexpected keyword argument 'users'
+[2025-09-25 21:35:03,965] ERROR in ansible_routes: Error in create_user: PlaybookGenerator.generate_playbook() got an unexpected keyword argument 'users'
+[2025-09-25 21:46:16,744] ERROR in ansible_routes: Error in create_user: InventoryManager.generate_inventory() got an unexpected keyword argument 'ssh_key_path'
+[2025-09-25 21:55:05,246] ERROR in run_ansible: [ANSIBLE] STDERR: [WARNING]: Module remote_tmp /root/.ansible/tmp did not exist and was created
+[2025-09-25 21:55:05,247] ERROR in run_ansible: [ANSIBLE] STDERR: with a mode of 0700, this may cause issues when running as another user. To
+[2025-09-25 21:55:05,248] ERROR in run_ansible: [ANSIBLE] STDERR: avoid this, create the remote_tmp dir with the correct permissions manually

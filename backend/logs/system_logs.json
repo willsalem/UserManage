@@ -1,0 +1,32 @@
+[
+  {
+    "id": "log001",
+    "timestamp": "2025-08-04T14:30:15",
+    "action": "login",
+    "user": "admin",
+    "target": "Interface d'administration",
+    "message": "Connexion réussie à l'interface d'administration",
+    "ip_address": "192.168.1.10",
+    "status": "success"
+  },
+  {
+    "id": "log002",
+    "timestamp": "2025-08-04T14:32:45",
+    "action": "create",
+    "user": "admin",
+    "target": "marie.dupont",
+    "message": "Nouvel utilisateur 'marie.dupont' créé avec succès",
+    "ip_address": "192.168.1.10",
+    "status": "success"
+  },
+  {
+    "id": "log003",
+    "timestamp": "2025-08-04T14:35:12",
+    "action": "update",
+    "user": "admin",
+    "target": "jean.martin",
+    "message": "Permissions modifiées pour l'utilisateur 'jean.martin'",
+    "ip_address": "192.168.1.10",
+    "status": "success"
+  }
+]

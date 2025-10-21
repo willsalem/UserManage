@@ -1,0 +1,15 @@
+---
+- name: "Create users on managed_hosts"
+  hosts: "managed_hosts"
+  become: true
+  become_method: sudo
+  gather_facts: true
+  tasks:
+    - name: "Create user susou"
+      user:
+        name: "susou"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+

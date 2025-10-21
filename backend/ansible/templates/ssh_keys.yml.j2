@@ -1,0 +1,58 @@
+- name: Gestion des clés SSH
+  hosts: {{ target_group | default('target_hosts') }}
+  become: yes
+  vars:
+    ssh_key_operations: {{ ssh_key_operations | default([]) | to_json }}
+
+  tasks:
+    - name: Ajouter des clés SSH autorisées
+      authorized_key:
+        user: "{{ item.username }}"
+        key: "{{ item.public_key }}"
+        comment: "{{ item.comment | default('Added by USER-MANAGEMENT') }}"
+        state: present.
+        
+      loop: "{{ ssh_key_operations }}"
+      when: 
+        - item.action == 'add'
+        - item.public_key is defined
+        - item.username is defined
+
+    - name: Supprimer des clés SSH autorisées
+      authorized_key:
+        user: "{{ item.username }}"
+        key: "{{ item.public_key }}"
+        state: absent
+      loop: "{{ ssh_key_operations }}"
+      when: 
+        - item.action == 'remove'
+        - item.public_key is defined
+        - item.username is defined
+
+    - name: Générer une paire de clés SSH pour un utilisateur
+      user:
+        name: "{{ item.username }}"
+        generate_ssh_key: yes
+        ssh_key_bits: "{{ item.key_size | default(2048) }}"
+        ssh_key_file: "/home/{{ item.username }}/.ssh/id_rsa"
+        ssh_key_comment: "{{ item.comment | default(item.username + '@' + inventory_hostname) }}"
+      loop: "{{ ssh_key_operations }}"
+      when: 
+        - item.action == 'generate'
+        - item.username is defined
+      register: key_generation
+
+    - name: Récupérer les clés publiques générées
+      slurp:
+        src: "/home/{{ item.item.username }}/.ssh/id_rsa.pub"
+      loop: "{{ key_generation.results | default([]) }}"
+      when: 
+        - item.changed is defined
+        - item.changed
+      register: generated_keys
+
+    - name: Afficher les clés publiques générées
+      debug:
+        msg: "Clé publique pour {{ item.item.item.username }}: {{ item.content | b64decode | trim }}"
+      loop: "{{ generated_keys.results | default([]) }}"
+      when: item.content is defined

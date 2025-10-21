@@ -1,0 +1,8 @@
+[2025-08-20 00:51:02,089] ERROR in app: ❌ Erreur volontaire dans /test
+[2025-08-20 15:55:10,076] ERROR in users_routes: Erreur exécution ajout_user.sh : useradd: Permission denied.
+useradd : impossible de vérouiller /etc/group ; réessayer plus tard.
+
+[2025-08-20 15:55:10,078] ERROR in users_routes: Échec de création utilisateur mama : useradd: Permission denied.
+useradd : impossible de vérouiller /etc/group ; réessayer plus tard.
+
+[2025-08-21 11:14:47,065] ERROR in groups_routes: Échec récupération des membres du groupe root : Script scripts/groups/group_members.sh non trouvé

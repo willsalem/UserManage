@@ -1,0 +1,41 @@
+[2025-08-20 11:54:56,206] [ANSIBLE] INFO in users_routes: Requête reçue : Liste des groupes
+[2025-08-20 15:55:09,931] [ANSIBLE] INFO in users_routes: Requête reçue : Ajout utilisateur
+[2025-08-20 15:55:10,076] [ANSIBLE] ERROR in users_routes: Erreur exécution ajout_user.sh : useradd: Permission denied.
+useradd : impossible de vérouiller /etc/group ; réessayer plus tard.
+
+[2025-08-20 15:55:10,078] [ANSIBLE] ERROR in users_routes: Échec de création utilisateur mama : useradd: Permission denied.
+useradd : impossible de vérouiller /etc/group ; réessayer plus tard.
+
+[2025-08-21 09:55:55,479] [ANSIBLE] INFO in users_routes: Requête reçue : Ajout utilisateur
+[2025-08-21 09:55:56,457] [ANSIBLE] INFO in users_routes: Commande ajout_user.sh exécutée avec succès
+[2025-08-21 09:55:56,458] [ANSIBLE] INFO in users_routes: Utilisateur mama créé avec succès
+[2025-08-21 10:32:50,540] [ANSIBLE] INFO in users_routes: Requête reçue : Liste des groupes
+[2025-08-21 10:57:54,500] [ANSIBLE] INFO in groups_routes: Requête reçue : Modification du groupe projets_soutenance
+[2025-08-21 10:57:54,503] [ANSIBLE] INFO in groups_routes: Modifications demandées pour projets_soutenance : nouveau nom=toto, nouveau GID=None
+[2025-08-21 10:57:54,677] [ANSIBLE] INFO in groups_routes: Groupe projets_soutenance modifié avec succès
+[2025-08-21 10:59:09,209] [ANSIBLE] INFO in groups_routes: Requête reçue : Retrait de l'utilisateur papa du groupe root
+[2025-08-21 10:59:09,398] [ANSIBLE] INFO in groups_routes: Script de retrait exécuté avec succès pour papa du groupe root
+[2025-08-21 10:59:09,398] [ANSIBLE] INFO in groups_routes: Utilisateur papa retiré du groupe root avec succès
+[2025-08-21 11:14:47,064] [ANSIBLE] INFO in groups_routes: Requête reçue : Liste des membres du groupe root
+[2025-08-21 11:14:47,065] [ANSIBLE] ERROR in groups_routes: Échec récupération des membres du groupe root : Script scripts/groups/group_members.sh non trouvé
+[2025-08-21 11:26:14,092] [ANSIBLE] INFO in groups_routes: Requête reçue : Retrait de l'utilisateur mama du groupe root
+[2025-08-21 11:26:27,799] [ANSIBLE] INFO in groups_routes: Script de retrait exécuté avec succès pour mama du groupe root
+[2025-08-21 11:26:27,800] [ANSIBLE] INFO in groups_routes: Utilisateur mama retiré du groupe root avec succès
+[2025-08-21 11:26:39,776] [ANSIBLE] INFO in groups_routes: Requête reçue : Retrait de l'utilisateur rachida du groupe root
+[2025-08-21 11:26:39,951] [ANSIBLE] INFO in groups_routes: Script de retrait exécuté avec succès pour rachida du groupe root
+[2025-08-21 11:26:39,953] [ANSIBLE] INFO in groups_routes: Utilisateur rachida retiré du groupe root avec succès
+[2025-08-21 11:27:27,505] [ANSIBLE] INFO in groups_routes: Requête reçue : Ajout de l'utilisateur sami à des groupes
+[2025-08-21 11:27:27,508] [ANSIBLE] INFO in groups_routes: Groupes demandés pour sami : ['root']
+[2025-08-21 11:27:27,509] [ANSIBLE] INFO in groups_routes: Groupes validés pour sami : ['root']
+[2025-08-21 11:27:27,674] [ANSIBLE] INFO in groups_routes: Script d'ajout exécuté avec succès pour sami
+[2025-08-21 11:27:27,676] [ANSIBLE] INFO in groups_routes: Ajout complet réussi : sami ajouté à tous les groupes
+[2025-08-21 21:08:53,398] [ANSIBLE] INFO in console: Liste des sessions demandée: 0 sessions actives
+[2025-08-23 16:00:18,457] [ANSIBLE] WARNING in auth: Tentative de login sans username ou password
+[2025-08-23 16:00:30,429] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:13:27,669] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:21:46,780] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:29:56,356] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:54:16,765] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:54:25,996] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:54:41,342] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami
+[2025-08-23 16:55:03,623] [ANSIBLE] INFO in auth: Connexion réussie pour l’utilisateur admin sami

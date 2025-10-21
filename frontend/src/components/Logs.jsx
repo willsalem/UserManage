@@ -5,25 +5,31 @@ const Logs = () => {
   const [logs, setLogs] = useState([]);
   const [filteredLogs, setFilteredLogs] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterType, setFilterType] = useState("all");
-  const [filterUser, setFilterUser] = useState("all");
+  const [filterLevel, setFilterLevel] = useState("all");
+  const [filterModule, setFilterModule] = useState("all");
   const [dateRange, setDateRange] = useState("all");
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
+  const [error, setError] = useState(null);
 
-  // Détection du mode sombre depuis les classes CSS du document
+  const [stats, setStats] = useState({
+    total: 0,
+    app_logs_count: 0,
+    error_logs_count: 0,
+    by_level: {},
+    by_module: {}
+  });
+
+  // Détection du mode sombre
   const [darkMode, setDarkMode] = useState(false);
 
-  // Observer les changements de classe dark sur le document
   useEffect(() => {
     const checkDarkMode = () => {
       setDarkMode(document.documentElement.classList.contains('dark'));
     };
 
-    // Vérification initiale
     checkDarkMode();
 
-    // Observer les changements
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
@@ -40,131 +46,103 @@ const Logs = () => {
     return () => observer.disconnect();
   }, []);
 
-  // Simulation de chargement de logs avec plus de données
-  useEffect(() => {
-    setTimeout(() => {
-      const fakeLogs = [
-        { 
-          id: 1, 
-          timestamp: "2025-08-04 14:30:15", 
-          type: "Connexion", 
-          action: "login",
-          user: "admin@système", 
-          target: "Interface d'administration",
-          message: "Connexion réussie à l'interface d'administration",
-          ip: "192.168.1.100",
-          severity: "info",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        { 
-          id: 2, 
-          timestamp: "2025-08-04 14:32:45", 
-          type: "Ajout", 
-          action: "create",
-          user: "admin@système", 
-          target: "Utilisateur 'marie.dupont'",
-          message: "Nouvel utilisateur 'marie.dupont' créé avec succès",
-          ip: "192.168.1.100",
-          severity: "success",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        { 
-          id: 3, 
-          timestamp: "2025-08-04 14:35:12", 
-          type: "Modification", 
-          action: "update",
-          user: "admin@système", 
-          target: "Utilisateur 'jean.martin'",
-          message: "Permissions modifiées pour l'utilisateur 'jean.martin'",
-          ip: "192.168.1.100",
-          severity: "warning",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        { 
-          id: 4, 
-          timestamp: "2025-08-04 14:38:20", 
-          type: "Suppression", 
-          action: "delete",
-          user: "admin@système", 
-          target: "Groupe 'temp_project'",
-          message: "Groupe 'temp_project' supprimé définitivement",
-          ip: "192.168.1.100",
-          severity: "error",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        { 
-          id: 5, 
-          timestamp: "2025-08-04 13:15:30", 
-          type: "Connexion", 
-          action: "login",
-          user: "marie.dupont", 
-          target: "Interface utilisateur",
-          message: "Première connexion de l'utilisateur",
-          ip: "192.168.1.105",
-          severity: "info",
-          userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
-        },
-        { 
-          id: 6, 
-          timestamp: "2025-08-04 12:45:18", 
-          type: "Modification", 
-          action: "update",
-          user: "admin@système", 
-          target: "Paramètres système",
-          message: "Configuration de sécurité mise à jour",
-          ip: "192.168.1.100",
-          severity: "warning",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        { 
-          id: 7, 
-          timestamp: "2025-08-04 11:20:45", 
-          type: "Ajout", 
-          action: "create",
-          user: "admin@système", 
-          target: "Groupe 'developers'",
-          message: "Nouveau groupe 'developers' créé",
-          ip: "192.168.1.100",
-          severity: "success",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        },
-        { 
-          id: 8, 
-          timestamp: "2025-08-04 10:15:30", 
-          type: "Connexion", 
-          action: "logout",
-          user: "admin@système", 
-          target: "Interface d'administration",
-          message: "Déconnexion de l'interface d'administration",
-          ip: "192.168.1.100",
-          severity: "info",
-          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        }
-      ];
-      setLogs(fakeLogs);
-      setFilteredLogs(fakeLogs);
+  // Fonction pour charger les logs depuis l'API Flask
+  const fetchLogs = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      // Construire l'URL pour les logs système
+      const params = new URLSearchParams();
+      params.append('limit', '200');
+
+      const response = await fetch(`http://localhost:5000/api/logs/system?${params.toString()}`);
+      
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        const formattedLogs = data.data.logs.map(log => ({
+          id: log.id,
+          timestamp: log.timestamp,
+          level: log.level || "INFO",
+          module: log.module || "system",
+          message: log.message,
+          rawLine: log.raw_line
+        }));
+
+        setLogs(formattedLogs);
+        setFilteredLogs(formattedLogs);
+        
+        // Calculer les statistiques
+        calculateStats(formattedLogs, data.data);
+      } else {
+        throw new Error(data.error || "Erreur lors du chargement des logs");
+      }
+    } catch (err) {
+      console.error('Erreur lors du chargement des logs:', err);
+      setError(err.message);
+      setLogs([]);
+      setFilteredLogs([]);
+      setStats({
+        total: 0,
+        app_logs_count: 0,
+        error_logs_count: 0,
+        by_level: {},
+        by_module: {}
+      });
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
+  };
+
+  // Calculer les statistiques
+  const calculateStats = (logsData, apiData) => {
+    const by_level = {};
+    const by_module = {};
+
+    logsData.forEach(log => {
+      by_level[log.level] = (by_level[log.level] || 0) + 1;
+      by_module[log.module] = (by_module[log.module] || 0) + 1;
+    });
+
+    setStats({
+      total: apiData.total_count || logsData.length,
+      app_logs_count: apiData.app_logs_count || 0,
+      error_logs_count: apiData.error_logs_count || 0,
+      by_level,
+      by_module
+    });
+  };
+
+  // Charger les logs au montage et configurer le rafraîchissement automatique
+  useEffect(() => {
+    fetchLogs();
+    const interval = setInterval(fetchLogs, 30000); // Rafraîchir toutes les 30 secondes
+    return () => clearInterval(interval);
   }, []);
 
-  // Fonction de filtrage
+  // Fonction de filtrage côté client
   useEffect(() => {
     let filtered = logs;
 
     if (searchTerm) {
       filtered = filtered.filter(log => 
         log.message.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.target.toLowerCase().includes(searchTerm.toLowerCase())
+        log.module.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        log.level.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
-    if (filterType !== "all") {
-      filtered = filtered.filter(log => log.type === filterType);
+    if (filterLevel !== "all") {
+      filtered = filtered.filter(log => log.level === filterLevel);
     }
 
-    if (filterUser !== "all") {
-      filtered = filtered.filter(log => log.user === filterUser);
+    if (filterModule !== "all") {
+      filtered = filtered.filter(log => log.module === filterModule);
     }
 
     if (dateRange !== "all") {
@@ -183,30 +161,35 @@ const Logs = () => {
           break;
       }
       
-      filtered = filtered.filter(log => new Date(log.timestamp) >= cutoffDate);
+      filtered = filtered.filter(log => {
+        try {
+          const logDate = new Date(log.timestamp);
+          return logDate >= cutoffDate;
+        } catch {
+          return true; // Garder les logs avec timestamp invalide
+        }
+      });
     }
 
     setFilteredLogs(filtered);
-  }, [logs, searchTerm, filterType, filterUser, dateRange]);
+  }, [logs, searchTerm, filterLevel, filterModule, dateRange]);
 
   const exportToCSV = () => {
-    const headers = ["Date/Heure", "Type", "Utilisateur", "Cible", "Message", "IP"];
+    const headers = ["Timestamp", "Level", "Module", "Message"];
     const csvContent = [
       headers.join(","),
       ...filteredLogs.map(log => [
         log.timestamp,
-        log.type,
-        log.user,
-        log.target,
-        `"${log.message}"`,
-        log.ip
+        log.level,
+        log.module,
+        `"${log.message.replace(/"/g, '""')}"`
       ].join(","))
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `logs_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `system_logs_${new Date().toISOString().split('T')[0]}.csv`;
     link.click();
   };
 
@@ -214,60 +197,53 @@ const Logs = () => {
     alert("Export PDF en cours de développement...");
   };
 
-  const getActionIcon = (action, type) => {
-    switch (action) {
-      case "login":
-        return <LogIn className="w-4 h-4" />;
-      case "logout":
-        return <LogIn className="w-4 h-4 rotate-180" />;
-      case "create":
-        return <UserPlus className="w-4 h-4" />;
-      case "update":
-        return <Edit className="w-4 h-4" />;
-      case "delete":
-        return <Trash2 className="w-4 h-4" />;
-      default:
-        return <Activity className="w-4 h-4" />;
-    }
-  };
-
-  const getSeverityIcon = (severity) => {
-    switch (severity) {
-      case "success":
-        return <CheckCircle className="w-4 h-4" />;
-      case "warning":
-        return <AlertTriangle className="w-4 h-4" />;
-      case "error":
+  const getLevelIcon = (level) => {
+    switch (level.toUpperCase()) {
+      case "ERROR":
         return <XCircle className="w-4 h-4" />;
+      case "WARNING":
+        return <AlertTriangle className="w-4 h-4" />;
+      case "INFO":
+        return <CheckCircle className="w-4 h-4" />;
+      case "DEBUG":
+        return <Eye className="w-4 h-4" />;
       default:
         return <Shield className="w-4 h-4" />;
     }
   };
 
-  const getSeverityColor = (severity) => {
+  const getLevelColor = (level) => {
     const colors = {
       light: {
-        success: "text-emerald-700 bg-emerald-50 border-emerald-200",
-        warning: "text-amber-700 bg-amber-50 border-amber-200",
-        error: "text-red-700 bg-red-50 border-red-200",
-        info: "text-blue-700 bg-blue-50 border-blue-200"
+        ERROR: "text-red-700 bg-red-50 border-red-200",
+        WARNING: "text-amber-700 bg-amber-50 border-amber-200",
+        INFO: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        DEBUG: "text-blue-700 bg-blue-50 border-blue-200"
       },
       dark: {
-        success: "text-emerald-300 bg-emerald-900/30 border-emerald-700/50",
-        warning: "text-amber-300 bg-amber-900/30 border-amber-700/50",
-        error: "text-red-300 bg-red-900/30 border-red-700/50",
-        info: "text-blue-300 bg-blue-900/30 border-blue-700/50"
+        ERROR: "text-red-300 bg-red-900/30 border-red-700/50",
+        WARNING: "text-amber-300 bg-amber-900/30 border-amber-700/50",
+        INFO: "text-emerald-300 bg-emerald-900/30 border-emerald-700/50",
+        DEBUG: "text-blue-300 bg-blue-900/30 border-blue-700/50"
       }
     };
     
-    return colors[darkMode ? 'dark' : 'light'][severity] || colors[darkMode ? 'dark' : 'light'].info;
+    const defaultColor = darkMode 
+      ? "text-gray-300 bg-gray-900/30 border-gray-700/50"
+      : "text-gray-700 bg-gray-50 border-gray-200";
+    
+    return colors[darkMode ? 'dark' : 'light'][level.toUpperCase()] || defaultColor;
   };
 
-  const uniqueUsers = [...new Set(logs.map(log => log.user))];
+  // Générer les options de filtres dynamiquement depuis les statistiques
+  const availableLevels = Object.keys(stats.by_level || {});
+  const availableModules = Object.keys(stats.by_module || {});
 
-  const themeClasses = darkMode 
-    ? "bg-gray-900 text-gray-100" 
-    : "bg-gray-50 text-gray-900";
+  // Calculer les statistiques pour les cartes
+  const totalLogs = stats.total || 0;
+  const errorLogs = stats.by_level?.ERROR || 0;
+  const warningLogs = stats.by_level?.WARNING || 0;
+  const infoLogs = stats.by_level?.INFO || 0;
 
   const cardClasses = darkMode 
     ? "bg-gray-800 border-gray-700" 
@@ -291,40 +267,89 @@ const Logs = () => {
             </div>
             <div>
               <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                Activity Logs
+                System Logs
               </h1>
               <p className={`text-lg ${darkMode ? 'text-gray-400' : 'text-gray-600'} font-medium`}>
-                Surveillance en temps réel des événements système
+                Surveillance en temps réel des logs système
               </p>
+              {error && (
+                <p className="text-red-500 text-sm mt-1">
+                  ⚠️ Erreur de connexion à l'API: {error}
+                </p>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Stats Cards avec design glassmorphism */}
+        {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          {[
-            { label: "Événements totaux", value: logs.length, icon: Activity, color: "from-blue-500 to-cyan-500" },
-            { label: "Connexions", value: logs.filter(log => log.type === "Connexion").length, icon: LogIn, color: "from-emerald-500 to-teal-500" },
-            { label: "Modifications", value: logs.filter(log => log.type === "Modification").length, icon: Edit, color: "from-amber-500 to-orange-500" },
-            { label: "Utilisateurs", value: uniqueUsers.length, icon: User, color: "from-purple-500 to-pink-500" }
-          ].map((stat, index) => (
-            <div key={index} className={`relative overflow-hidden rounded-2xl border backdrop-blur-sm ${cardClasses} shadow-lg hover:shadow-xl transition-all duration-300`}>
-              <div className="absolute inset-0 bg-gradient-to-br opacity-5" style={{backgroundImage: `linear-gradient(to bottom right, ${stat.color.split(' ')[1]}, ${stat.color.split(' ')[3]})`}}></div>
-              <div className="relative p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                      {stat.label}
-                    </p>
-                    <p className="text-3xl font-bold mt-1">{stat.value}</p>
-                  </div>
-                  <div className={`p-3 rounded-xl bg-gradient-to-r ${stat.color} shadow-lg`}>
-                    <stat.icon className="w-6 h-6 text-white" />
-                  </div>
+          <div className={`relative overflow-hidden rounded-2xl border backdrop-blur-sm ${cardClasses} shadow-lg hover:shadow-xl transition-all duration-300`}>
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-cyan-500 opacity-5"></div>
+            <div className="relative p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                    Logs totaux
+                  </p>
+                  <p className="text-3xl font-bold mt-1">{totalLogs}</p>
+                </div>
+                <div className={`p-3 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 shadow-lg`}>
+                  <Activity className="w-6 h-6 text-white" />
                 </div>
               </div>
             </div>
-          ))}
+          </div>
+
+          <div className={`relative overflow-hidden rounded-2xl border backdrop-blur-sm ${cardClasses} shadow-lg hover:shadow-xl transition-all duration-300`}>
+            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500 to-teal-500 opacity-5"></div>
+            <div className="relative p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                    Info
+                  </p>
+                  <p className="text-3xl font-bold mt-1">{infoLogs}</p>
+                </div>
+                <div className={`p-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 shadow-lg`}>
+                  <CheckCircle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className={`relative overflow-hidden rounded-2xl border backdrop-blur-sm ${cardClasses} shadow-lg hover:shadow-xl transition-all duration-300`}>
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500 to-orange-500 opacity-5"></div>
+            <div className="relative p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                    Warnings
+                  </p>
+                  <p className="text-3xl font-bold mt-1">{warningLogs}</p>
+                </div>
+                <div className={`p-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 shadow-lg`}>
+                  <AlertTriangle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className={`relative overflow-hidden rounded-2xl border backdrop-blur-sm ${cardClasses} shadow-lg hover:shadow-xl transition-all duration-300`}>
+            <div className="absolute inset-0 bg-gradient-to-br from-red-500 to-pink-500 opacity-5"></div>
+            <div className="relative p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                    Erreurs
+                  </p>
+                  <p className="text-3xl font-bold mt-1">{errorLogs}</p>
+                </div>
+                <div className={`p-3 rounded-xl bg-gradient-to-r from-red-500 to-pink-500 shadow-lg`}>
+                  <XCircle className="w-6 h-6 text-white" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Search and Filters */}
@@ -353,21 +378,25 @@ const Logs = () => {
                 <ChevronDown className={`w-4 h-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
               </button>
 
+              {/* Refresh Button */}
+              <button
+                onClick={fetchLogs}
+                disabled={isLoading}
+                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50"
+              >
+                <Activity className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+                {isLoading ? 'Chargement...' : 'Actualiser'}
+              </button>
+
               {/* Export Buttons */}
               <div className="flex gap-2">
                 <button
                   onClick={exportToCSV}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all duration-200 shadow-lg hover:shadow-xl"
+                  disabled={filteredLogs.length === 0}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   CSV
-                </button>
-                <button
-                  onClick={exportToPDF}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-red-600 to-pink-600 text-white rounded-xl hover:from-red-700 hover:to-pink-700 transition-all duration-200 shadow-lg hover:shadow-xl"
-                >
-                  <Download className="w-4 h-4" />
-                  PDF
                 </button>
               </div>
             </div>
@@ -377,25 +406,24 @@ const Logs = () => {
               <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <select
-                    value={filterType}
-                    onChange={(e) => setFilterType(e.target.value)}
+                    value={filterLevel}
+                    onChange={(e) => setFilterLevel(e.target.value)}
                     className={`px-4 py-3 rounded-xl border transition-all duration-200 ${inputClasses} focus:ring-2 focus:ring-blue-500/20 focus:outline-none`}
                   >
-                    <option value="all">Tous les types</option>
-                    <option value="Connexion">Connexions</option>
-                    <option value="Ajout">Ajouts</option>
-                    <option value="Modification">Modifications</option>
-                    <option value="Suppression">Suppressions</option>
+                    <option value="all">Tous les niveaux</option>
+                    {availableLevels.map(level => (
+                      <option key={level} value={level}>{level}</option>
+                    ))}
                   </select>
 
                   <select
-                    value={filterUser}
-                    onChange={(e) => setFilterUser(e.target.value)}
+                    value={filterModule}
+                    onChange={(e) => setFilterModule(e.target.value)}
                     className={`px-4 py-3 rounded-xl border transition-all duration-200 ${inputClasses} focus:ring-2 focus:ring-blue-500/20 focus:outline-none`}
                   >
-                    <option value="all">Tous les utilisateurs</option>
-                    {uniqueUsers.map(user => (
-                      <option key={user} value={user}>{user}</option>
+                    <option value="all">Tous les modules</option>
+                    {availableModules.map(module => (
+                      <option key={module} value={module}>{module}</option>
                     ))}
                   </select>
 
@@ -424,6 +452,23 @@ const Logs = () => {
                 <span className="text-lg font-medium">Chargement des logs...</span>
               </div>
             </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center py-16">
+              <div className="p-4 bg-red-100 dark:bg-red-900/30 rounded-full mb-4">
+                <AlertTriangle className="w-12 h-12 text-red-500" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2 text-red-600">Erreur de connexion</h3>
+              <p className={`${darkMode ? 'text-gray-400' : 'text-gray-600'} text-center mb-4`}>
+                Impossible de charger les logs depuis l'API.
+              </p>
+              <button
+                onClick={fetchLogs}
+                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl"
+              >
+                <Activity className="w-4 h-4" />
+                Réessayer
+              </button>
+            </div>
           ) : filteredLogs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16">
               <div className="p-4 bg-gray-100 dark:bg-gray-800 rounded-full mb-4">
@@ -439,47 +484,23 @@ const Logs = () => {
               <table className="w-full">
                 <thead className={`${darkMode ? 'bg-gray-700/50' : 'bg-gray-50'} border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
                   <tr>
-                    <th className="text-left py-4 px-6 font-semibold">État</th>
-                    <th className="text-left py-4 px-6 font-semibold">Action</th>
-                    <th className="text-left py-4 px-6 font-semibold">Utilisateur</th>
-                    <th className="text-left py-4 px-6 font-semibold">Cible</th>
+                    <th className="text-left py-4 px-6 font-semibold">Niveau</th>
+                    <th className="text-left py-4 px-6 font-semibold">Module</th>
                     <th className="text-left py-4 px-6 font-semibold">Message</th>
-                    <th className="text-left py-4 px-6 font-semibold">Heure</th>
-                    <th className="text-left py-4 px-6 font-semibold">IP</th>
+                    <th className="text-left py-4 px-6 font-semibold">Timestamp</th>
                   </tr>
                 </thead>
                 <tbody className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
                   {filteredLogs.map((log) => (
                     <tr key={log.id} className={`hover:${darkMode ? 'bg-gray-700/30' : 'bg-gray-50'} transition-colors duration-150`}>
                       <td className="py-4 px-6">
-                        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${getSeverityColor(log.severity)}`}>
-                          {getSeverityIcon(log.severity)}
-                          {log.type}
+                        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${getLevelColor(log.level)}`}>
+                          {getLevelIcon(log.level)}
+                          {log.level}
                         </div>
                       </td>
                       <td className="py-4 px-6">
-                        <div className="flex items-center gap-2">
-                          {getActionIcon(log.action, log.type)}
-                          <span className="font-medium">{log.action}</span>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold shadow-lg`}>
-                            {log.user.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div className="font-semibold">{log.user.split('@')[0]}</div>
-                            <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                              {log.user.includes('@') ? log.user.split('@')[1] : ''}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6">
-                        <span className={`font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                          {log.target}
-                        </span>
+                        <span className="font-medium">{log.module}</span>
                       </td>
                       <td className="py-4 px-6 max-w-md">
                         <p className="truncate text-sm" title={log.message}>
@@ -489,16 +510,8 @@ const Logs = () => {
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-2 text-sm">
                           <Clock className="w-4 h-4 text-gray-400" />
-                          <span className="font-mono">{log.timestamp.split(' ')[1]}</span>
+                          <span className="font-mono">{log.timestamp}</span>
                         </div>
-                        <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                          {log.timestamp.split(' ')[0]}
-                        </div>
-                      </td>
-                      <td className="py-4 px-6">
-                        <span className={`font-mono text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {log.ip}
-                        </span>
                       </td>
                     </tr>
                   ))}
@@ -512,14 +525,14 @@ const Logs = () => {
             <div className={`px-6 py-4 border-t ${darkMode ? 'border-gray-700 bg-gray-700/30' : 'border-gray-200 bg-gray-50'}`}>
               <div className="flex items-center justify-between">
                 <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                  Affichage de <span className="font-semibold">{filteredLogs.length}</span> événement{filteredLogs.length > 1 ? 's' : ''} 
+                  Affichage de <span className="font-semibold">{filteredLogs.length}</span> log{filteredLogs.length > 1 ? 's' : ''} 
                   {filteredLogs.length !== logs.length && (
                     <span> sur <span className="font-semibold">{logs.length}</span> au total</span>
                   )}
                 </p>
                 <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                  Mise à jour en temps réel
+                  <div className={`w-2 h-2 ${error ? 'bg-red-500' : 'bg-emerald-500'} rounded-full ${error ? '' : 'animate-pulse'}`}></div>
+                  {error ? 'Hors ligne' : 'En ligne'}
                 </div>
               </div>
             </div>

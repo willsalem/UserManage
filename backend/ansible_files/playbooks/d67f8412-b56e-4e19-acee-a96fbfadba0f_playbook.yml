@@ -1,0 +1,22 @@
+---
+- name: "Create users on managed_hosts"
+  hosts: "managed_hosts"
+  become: true
+  become_method: sudo
+  gather_facts: true
+  tasks:
+    - name: "Create user susisosu"
+      user:
+        name: "susisosu"
+        shell: "/bin/bash"
+        create_home: "True"
+        state: present
+
+
+    - name: "Add user to sudoers"
+      lineinfile:
+        path: /etc/sudoers.d/susisosu
+        line: "susisosu ALL=(ALL) NOPASSWD: ALL"
+        create: yes
+        mode: '0440'
+        validate: 'visudo -cf %s'

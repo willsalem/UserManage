@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   User, 
   UserPlus, 
@@ -50,18 +50,66 @@ const UserManagementContent = ({ view, setCurrentView }) => {
       shell: '/bin/bash',
       groups: [],
       sudoAccess: false,
-      accountExpiry: '',
+      accountExpiry: '',  // Gardé mais optionnel
       description: ''
     });
 
-    const handleSubmit = (e) => {
-      if (userData.password !== userData.confirmPassword) {
-        showNotification('Les mots de passe ne correspondent pas', 'error');
-        return;
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      
+      try {
+        if (userData.password !== userData.confirmPassword) {
+          showNotification('Les mots de passe ne correspondent pas', 'error');
+          return;
+        }
+
+        // Préparation des données pour l'API
+        const userDataToSend = {
+          username: userData.username,
+          password: userData.password,
+          full_name: userData.fullName,
+          home_directory: userData.homeDirectory || `/home/${userData.username}`,
+          shell: userData.shell,
+          secondary_groups: userData.sudoAccess ? ['sudo'] : [],
+          // N'envoyer expire_date que s'il est défini
+          ...(userData.accountExpiry && { expire_date: userData.accountExpiry })
+        };
+
+        // Appel à l'API
+        const response = await fetch('http://localhost:5000/api/users', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(userDataToSend)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Erreur lors de la création de l\'utilisateur');
+        }
+
+        showNotification(`Utilisateur ${userData.username} créé avec succès`, 'success');
+        
+        // Réinitialisation du formulaire
+        setUserData({
+          username: '',
+          fullName: '',
+          password: '',
+          confirmPassword: '',
+          homeDirectory: '',
+          shell: '/bin/bash',
+          groups: [],
+          sudoAccess: false,
+          accountExpiry: '',
+          description: ''
+        });
+
+      } catch (error) {
+        console.error('Erreur:', error);
+        showNotification(error.message, 'error');
       }
-      // Simuler la création d'utilisateur
-      console.log('Création utilisateur:', userData);
-      showNotification(`Utilisateur ${userData.username} créé avec succès`);
     };
 
     return (
@@ -203,7 +251,7 @@ const UserManagementContent = ({ view, setCurrentView }) => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Date d'expiration du compte
+                Date d'expiration du compte (optionnel)
               </label>
               <div className="relative">
                 <Calendar className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
@@ -255,11 +303,94 @@ const UserManagementContent = ({ view, setCurrentView }) => {
   // Composant Modifier utilisateur
   const ModifierUtilisateur = () => {
     const [selectedUser, setSelectedUser] = useState('');
-    const [users] = useState([
-      { username: 'admin', fullName: 'Administrateur', status: 'active' },
-      { username: 'jdupont', fullName: 'Jean Dupont', status: 'active' },
-      { username: 'marie', fullName: 'Marie Martin', status: 'locked' }
-    ]);
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [userData, setUserData] = useState({
+      fullName: '',
+      shell: '/bin/bash',
+      homeDirectory: '',
+      groups: []
+    });
+
+    // Charger la liste des utilisateurs au montage du composant
+    useEffect(() => {
+      const fetchUsers = async () => {
+        try {
+          setLoading(true);
+          const response = await fetch('http://localhost:5000/api/users');
+          const data = await response.json();
+          
+          if (data.success && data.users) {
+            setUsers(data.users);
+          }
+        } catch (error) {
+          console.error('Erreur lors du chargement des utilisateurs:', error);
+          showNotification('Erreur lors du chargement des utilisateurs', 'error');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      fetchUsers();
+    }, []);
+
+    // Charger les informations de l'utilisateur sélectionné
+    useEffect(() => {
+      if (selectedUser) {
+        const fetchUserInfo = async () => {
+          try {
+            const response = await fetch(`http://localhost:5000/api/users/${selectedUser}/info`);
+            const data = await response.json();
+            
+            if (data.success && data.user) {
+              setUserData({
+                fullName: data.user.full_name || '',
+                shell: data.user.shell || '/bin/bash',
+                homeDirectory: data.user.home_directory || '',
+                groups: data.user.secondary_groups || []
+              });
+            }
+          } catch (error) {
+            console.error('Erreur lors du chargement des informations:', error);
+            showNotification('Erreur lors du chargement des informations', 'error');
+          }
+        };
+
+        fetchUserInfo();
+      }
+    }, [selectedUser]);
+
+    const handleModify = async () => {
+      try {
+        const response = await fetch(`http://localhost:5000/api/users/${selectedUser}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            full_name: userData.fullName,
+            shell: userData.shell,
+            home_directory: userData.homeDirectory,
+            secondary_groups: userData.groups
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Erreur lors de la modification');
+        }
+
+        showNotification(`Utilisateur ${selectedUser} modifié avec succès`, 'success');
+      } catch (error) {
+        console.error('Erreur:', error);
+        showNotification(error.message, 'error');
+      }
+    };
+
+    if (loading) {
+      return <div>Chargement...</div>;
+    }
 
     return (
       <div className="max-w-4xl mx-auto p-6">
@@ -293,33 +424,96 @@ const UserManagementContent = ({ view, setCurrentView }) => {
             </select>
           </div>
 
-          {/* Actions rapides */}
+          {/* Informations utilisateur */}
           {selectedUser && (
             <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg">
-              <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Actions rapides</h3>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <button className="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                  <Lock className="w-5 h-5 text-red-500" />
-                  <div className="text-left">
-                    <p className="font-medium text-gray-800 dark:text-white">Verrouiller</p>
-                    <p className="text-sm text-gray-500">Désactiver le compte</p>
-                  </div>
-                </button>
-                
-                <button className="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                  <Unlock className="w-5 h-5 text-green-500" />
-                  <div className="text-left">
-                    <p className="font-medium text-gray-800 dark:text-white">Déverrouiller</p>
-                    <p className="text-sm text-gray-500">Activer le compte</p>
-                  </div>
-                </button>
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Informations utilisateur</h3>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Nom complet
+                  </label>
+                  <input
+                    type="text"
+                    value={userData.fullName}
+                    onChange={(e) => setUserData({...userData, fullName: e.target.value})}
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    placeholder="ex: Jean Dupont"
+                  />
+                </div>
 
-                <button className="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                  <Key className="w-5 h-5 text-blue-500" />
-                  <div className="text-left">
-                    <p className="font-medium text-gray-800 dark:text-white">Reset mot de passe</p>
-                    <p className="text-sm text-gray-500">Forcer un nouveau mot de passe</p>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Shell par défaut
+                  </label>
+                  <div className="relative">
+                    <Terminal className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <select
+                      value={userData.shell}
+                      onChange={(e) => setUserData({...userData, shell: e.target.value})}
+                      className="w-full pl-12 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      <option value="/bin/bash">Bash</option>
+                      <option value="/bin/zsh">Zsh</option>
+                      <option value="/bin/sh">Sh</option>
+                      <option value="/usr/bin/fish">Fish</option>
+                      <option value="/bin/false">Aucun shell</option>
+                    </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Répertoire home
+                  </label>
+                  <div className="relative">
+                    <Home className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      value={userData.homeDirectory}
+                      onChange={(e) => setUserData({...userData, homeDirectory: e.target.value})}
+                      className="w-full pl-12 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="/home/username"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Groupes
+                </label>
+                <select
+                  multiple
+                  value={userData.groups}
+                  onChange={(e) => setUserData({...userData, groups: Array.from(e.target.selectedOptions, option => option.value)})}
+                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                >
+                  <option value="sudo">sudo</option>
+                  <option value="docker">docker</option>
+                  <option value="www-data">www-data</option>
+                  <option value="developers">developers</option>
+                  <option value="backup">backup</option>
+                  <option value="ftp">ftp</option>
+                </select>
+                <p className="text-xs text-gray-500 mt-1">Utilisez Ctrl+clic pour sélectionner plusieurs groupes</p>
+              </div>
+
+              {/* Boutons d'action */}
+              <div className="flex gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  onClick={handleModify}
+                  className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  <Save className="w-5 h-5" />
+                  Modifier l'utilisateur
+                </button>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 px-6 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                  Annuler
                 </button>
               </div>
             </div>
@@ -332,6 +526,8 @@ const UserManagementContent = ({ view, setCurrentView }) => {
   // Composant Supprimer utilisateur
   const SupprimerUtilisateur = () => {
     const [selectedUser, setSelectedUser] = useState('');
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleteOptions, setDeleteOptions] = useState({
       removeHome: false,
@@ -339,10 +535,77 @@ const UserManagementContent = ({ view, setCurrentView }) => {
       backupFiles: true
     });
 
-    const users = [
-      { username: 'testuser', fullName: 'Test User', status: 'inactive' },
-      { username: 'olduser', fullName: 'Old User', status: 'expired' }
-    ];
+    // Charger la liste des utilisateurs au montage du composant
+    useEffect(() => {
+      const fetchUsers = async () => {
+        try {
+          setLoading(true);
+          const response = await fetch('http://localhost:5000/api/users');
+          const data = await response.json();
+          
+          if (data.success && data.users) {
+            // Filtrer les utilisateurs système si nécessaire
+            const filteredUsers = data.users.filter(user => 
+              !user.username.startsWith('_') && 
+              !user.shell.includes('nologin')
+            );
+            setUsers(filteredUsers);
+          }
+        } catch (error) {
+          console.error('Erreur lors du chargement des utilisateurs:', error);
+          showNotification('Erreur lors du chargement des utilisateurs', 'error');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      fetchUsers();
+    }, []);
+
+    const handleDelete = async () => {
+      if (!selectedUser || !confirmDelete) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`http://localhost:5000/api/users/${selectedUser}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            remove_home: deleteOptions.removeHome,
+            remove_mail: deleteOptions.removeMail,
+            force: true
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Erreur lors de la suppression');
+        }
+
+        showNotification(`Utilisateur ${selectedUser} supprimé avec succès`, 'success');
+        
+        // Mettre à jour la liste des utilisateurs
+        setUsers(users.filter(user => user.username !== selectedUser));
+        setSelectedUser('');
+        setConfirmDelete(false);
+        setDeleteOptions({
+          removeHome: false,
+          removeMail: false,
+          backupFiles: true
+        });
+      } catch (error) {
+        console.error('Erreur:', error);
+        showNotification(error.message, 'error');
+      }
+    };
+
+    if (loading) {
+      return <div>Chargement...</div>;
+    }
 
     return (
       <div className="max-w-4xl mx-auto p-6">
@@ -445,6 +708,7 @@ const UserManagementContent = ({ view, setCurrentView }) => {
           <div className="flex gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
             <button
               disabled={!selectedUser || !confirmDelete}
+              onClick={handleDelete}
               className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
             >
               <UserMinus className="w-5 h-5" />
@@ -468,22 +732,47 @@ const UserManagementContent = ({ view, setCurrentView }) => {
     const [selectedUser, setSelectedUser] = useState('');
     const [selectedGroups, setSelectedGroups] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [users, setUsers] = useState([]);
+    const [groups, setGroups] = useState([]);
+    const [loading, setLoading] = useState(false);
 
-    const users = [
-      { username: 'admin', fullName: 'Administrateur' },
-      { username: 'jdupont', fullName: 'Jean Dupont' },
-      { username: 'marie', fullName: 'Marie Martin' },
-      { username: 'pierre', fullName: 'Pierre Durand' }
-    ];
+    // Charger la liste des utilisateurs
+    useEffect(() => {
+      const fetchUsers = async () => {
+        try {
+          const response = await fetch('http://localhost:5000/api/users');
+          const data = await response.json();
+          if (data.success && data.users) {
+            setUsers(data.users);
+          }
+        } catch (error) {
+          console.error('Erreur lors du chargement des utilisateurs:', error);
+          showNotification('Erreur lors du chargement des utilisateurs', 'error');
+        }
+      };
+      fetchUsers();
+    }, []);
 
-    const groups = [
-      { name: 'sudo', description: 'Privilèges administrateur', members: 2 },
-      { name: 'docker', description: 'Accès Docker', members: 5 },
-      { name: 'www-data', description: 'Serveur web', members: 3 },
-      { name: 'developers', description: 'Groupe développeurs', members: 8 },
-      { name: 'backup', description: 'Accès sauvegarde', members: 1 },
-      { name: 'ftp', description: 'Accès FTP', members: 4 }
-    ];
+    // Charger la liste des groupes
+    useEffect(() => {
+      const fetchGroups = async () => {
+        try {
+          const response = await fetch('http://localhost:5000/api/groups');
+          const data = await response.json();
+          if (data.groups) {
+            setGroups(data.groups.map(groupName => ({
+              name: groupName,
+              description: `Groupe ${groupName}`,
+              members: 0
+            })));
+          }
+        } catch (error) {
+          console.error('Erreur lors du chargement des groupes:', error);
+          showNotification('Erreur lors du chargement des groupes', 'error');
+        }
+      };
+      fetchGroups();
+    }, []);
 
     const filteredGroups = groups.filter(group => 
       group.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -498,14 +787,43 @@ const UserManagementContent = ({ view, setCurrentView }) => {
       );
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
       if (!selectedUser || selectedGroups.length === 0) {
         showNotification('Veuillez sélectionner un utilisateur et au moins un groupe', 'error');
         return;
       }
-      console.log('Ajout utilisateur aux groupes:', { user: selectedUser, groups: selectedGroups });
-      showNotification(`Utilisateur ${selectedUser} ajouté à ${selectedGroups.length} groupe(s)`);
-      setSelectedGroups([]);
+
+      setLoading(true);
+      try {
+        const response = await fetch(`http://localhost:5000/api/users/${selectedUser}/groups`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            groups: selectedGroups
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showNotification(
+            data.message || `Utilisateur ${selectedUser} ajouté aux groupes sélectionnés`,
+            'success'
+          );
+          // Réinitialiser le formulaire
+          setSelectedGroups([]);
+          setSelectedUser('');
+        } else {
+          throw new Error(data.error || 'Erreur lors de l\'ajout aux groupes');
+        }
+      } catch (error) {
+        console.error('Erreur:', error);
+        showNotification(error.message, 'error');
+      } finally {
+        setLoading(false);
+      }
     };
 
     return (
@@ -610,11 +928,20 @@ const UserManagementContent = ({ view, setCurrentView }) => {
               <div className="flex gap-4 pt-6 border-t border-gray-200 dark:border-gray-700 mt-6">
                 <button
                   onClick={handleSubmit}
-                  disabled={!selectedUser || selectedGroups.length === 0}
+                  disabled={loading || !selectedUser || selectedGroups.length === 0}
                   className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
                 >
-                  <Plus className="w-5 h-5" />
-                  Ajouter aux groupes
+                  {loading ? (
+                    <>
+                      <span className="animate-spin">⌛</span>
+                      Ajout en cours...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-5 h-5" />
+                      Ajouter aux groupes
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"

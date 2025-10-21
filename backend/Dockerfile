@@ -24,3 +24,6 @@ EXPOSE 5000
 
 # Lancer l’application Flask
 CMD ["python", "app.py"]
+
+# Pour s'assurer que l'app peut lire les fichiers systèmes
+USER root

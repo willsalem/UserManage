@@ -1,0 +1,64 @@
+---
+- name: Supprimer l'utilisateur - {{ username }}
+  hosts: {{ target_group | default('target_hosts') }}
+  become: yes
+  vars:
+    user_deletion:
+      username: "{{ username }}"
+      remove_home: {{ remove_home | default(false) | lower }}
+      force_removal: {{ force_removal | default(false) | lower }}
+      backup_home: {{ backup_home | default(false) | lower }}
+
+  tasks:
+    - name: Vérifier l'existence de l'utilisateur
+      getent:
+        database: passwd
+        key: "{{ user_deletion.username }}"
+      register: user_check
+      failed_when: false
+
+    - name: Arrêter si l'utilisateur n'existe pas
+      fail:
+        msg: "L'utilisateur {{ user_deletion.username }} n'existe pas"
+      when: user_check.failed
+
+    - name: Sauvegarder le répertoire home si demandé
+      archive:
+        path: "/home/{{ user_deletion.username }}"
+        dest: "/tmp/{{ user_deletion.username }}_backup_{{ ansible_date_time.epoch }}.tar.gz"
+        mode: '0600'
+      when: 
+        - user_deletion.backup_home
+        - user_deletion.remove_home
+      ignore_errors: yes
+
+    - name: Arrêter les processus de l'utilisateur
+      shell: "pkill -TERM -u {{ user_deletion.username }} || true"
+      when: user_deletion.force_removal
+
+    - name: Attendre que les processus se terminent
+      wait_for:
+        timeout: 10
+      when: user_deletion.force_removal
+
+    - name: Forcer l'arrêt des processus restants
+      shell: "pkill -KILL -u {{ user_deletion.username }} || true"
+      when: user_deletion.force_removal
+
+    - name: Supprimer les règles sudo
+      file:
+        path: "/etc/sudoers.d/user_{{ user_deletion.username }}"
+        state: absent
+
+    - name: Supprimer l'utilisateur
+      user:
+        name: "{{ user_deletion.username }}"
+        state: absent
+        remove: "{{ user_deletion.remove_home }}"
+        force: "{{ user_deletion.force_removal }}"
+      register: user_removal
+
+    - name: Confirmation de suppression
+      debug:
+        msg: "Utilisateur {{ user_deletion.username }} supprimé avec succès"
+      when: user_removal.changed
